@@ -16,6 +16,10 @@ node_modules/
 *.swp
 *.swo
 
+# Files written by the application (logs, cache, blocked IP addresses...)
+/var/*
+!/var/log/
+
 # Ignore log files and cache files
 error_log
 logs/

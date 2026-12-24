@@ -1,8 +1,12 @@
 # Apache only: send every request that is not an existing file to index.php.
 # Other servers (built-in server, nginx, FrankenPHP...) ignore this file: see README.md.
+Require all granted
+
+# Apache hides this header from PHP-FPM and CGI
+CGIPassAuth On
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^ index.php [L]
 </IfModule>
