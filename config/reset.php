@@ -10,12 +10,18 @@ declare(strict_types=1);
 // Apache, built-in server) every request starts from scratch anyway.
 return [
     // --- composer require gadwinn/orm ---------------------------------------------------------
-    // Forget the entities loaded by the request (identity map) and its pending writes
+    // Roll back a transaction left open, forget the entities loaded by the request (identity
+    // map) and its pending writes
     // G\Orm\Contract\DbManagerInterface::class
-    //     => static fn (G\Orm\Contract\DbManagerInterface $orm) => $orm->unitOfWork()->clear(),
+    //     => static fn (G\Orm\Contract\DbManagerInterface $orm) => $orm->reset(),
 
     // --- composer require gadwinn/translator --------------------------------------------------
     // Back to the default locale, when a request may change it
     // G\Translator\Runtime\Translator::class
     //     => static fn (G\Translator\Runtime\Translator $translator) => $translator->setLocale('fr-FR'),
+
+    // --- composer require gadwinn/debug -------------------------------------------------------
+    // Forget the dumped values, also when the debug bar is not enabled
+    // G\Debug\Collector\DumpCollector::class
+    //     => static fn (G\Debug\Collector\DumpCollector $dumps) => $dumps->reset(),
 ];

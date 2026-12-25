@@ -1,0 +1,3 @@
+# The web root is public/: when the server exposes the whole project (sub-folder of a local
+# server, shared hosting), nothing else can be read. public/.htaccess opens public/ again.
+Require all denied

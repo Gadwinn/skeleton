@@ -9,24 +9,29 @@ use Psr\Container\ContainerInterface;
 //
 // Each optional package below has a ready-made block, in the order of the "suggest" list of
 // composer.json: run the composer command, then uncomment the block.
+
+// $dev = ($_ENV['APP_ENV'] ?? 'prod') === 'dev';   // gadwinn/debug: development only
+
 return [
     // Your own services, for instance:
     // App\Mailer::class => static fn (ContainerInterface $c): App\Mailer
     //     => new App\Mailer($c->get(Psr\Log\LoggerInterface::class), $_ENV['MAIL_FROM']),
 
     // --- composer require gadwinn/trusted-proxy-middleware -----------------------------------
-    // Behind a reverse proxy: comma-separated IP addresses or CIDR ranges of the proxies
+    // Behind a reverse proxy: comma-separated IP addresses or CIDR ranges of the proxies. The
+    // forwarded host is not read by default, see the README of the package.
     // G\TrustedProxyMiddleware\TrustedProxyMiddleware::class => static fn ()
     //     => new G\TrustedProxyMiddleware\TrustedProxyMiddleware(
     //         explode(',', $_ENV['TRUSTED_PROXIES'] ?? '127.0.0.1'),
     //     ),
 
     // --- composer require gadwinn/error-catcher-middleware ------------------------------------
-    // Uncaught exceptions and PHP errors become a 500 response (log the error here)
+    // Uncaught exceptions and PHP errors are logged and become a 500 response
     // G\ErrorCatcherMiddleware\ErrorCatcherMiddleware::class
     //     => static fn (Psr\Http\Message\ResponseFactoryInterface $responses)
     //     => new G\ErrorCatcherMiddleware\ErrorCatcherMiddleware(
     //         static function (Throwable $error) use ($responses): Psr\Http\Message\ResponseInterface {
+    //             error_log((string) $error);
     //             $response = $responses->createResponse(500);
     //             $response->getBody()->write(
     //                 ($_ENV['APP_ENV'] ?? 'prod') === 'dev' ? (string) $error : 'Internal Server Error'
@@ -39,7 +44,7 @@ return [
     // --- composer require gadwinn/fail-sentry-middleware --------------------------------------
     // Blocks for an hour the IP addresses with 5 failed requests (400, 401, 403, 405, 422, 429)
     // G\FailSentryMiddleware\Storage\StorageInterface::class => static fn ()
-    //     => new G\FailSentryMiddleware\Storage\FileStorage(dirname(__DIR__) . '/var/fail-sentry.json'),
+    //     => new G\FailSentryMiddleware\Storage\FileStorage(dirname(__DIR__) . '/var/fail-sentry'),
     // G\FailSentryMiddleware\FailSentryMiddleware::class => static fn (
     //     G\FailSentryMiddleware\Storage\StorageInterface $storage,
     //     Psr\Http\Message\ResponseFactoryInterface $responses,
@@ -119,8 +124,9 @@ return [
     //     => new G\Jwt\ValueObject\Key($_ENV['JWT_SECRET'], algorithm: G\Jwt\Enum\Algorithm::HS256),
 
     // --- composer require gadwinn/debug -------------------------------------------------------
-    // Development only (see config/middlewares.php). The Logs and SQL panels need psr/log
-    // (installed by gadwinn/psr-log or gadwinn/orm): uncomment their line with the entries below.
+    // Development only: also uncomment $dev at the top of this file and of config/middlewares.php.
+    // The Logs and SQL panels need psr/log (installed by gadwinn/psr-log or gadwinn/orm):
+    // uncomment their line with the entries below.
     // G\Debug\DebugBar::class => static fn (ContainerInterface $c) => new G\Debug\DebugBar(
     //     new G\Debug\Collector\TimeMemoryCollector(),
     //     new G\Debug\Collector\RequestCollector(),
@@ -129,16 +135,19 @@ return [
     //     // $c->get(G\Debug\Collector\LogCollector::class),     // with gadwinn/psr-log
     //     // $c->get(G\Debug\Collector\QueryCollector::class),   // with gadwinn/orm
     // ),
-    // With gadwinn/psr-log: replace its block above by these two entries
-    // G\Debug\Collector\LogCollector::class => static fn () => new G\Debug\Collector\LogCollector(
-    //     new G\Log\Logger($_ENV['LOG_LEVEL'] ?? Psr\Log\LogLevel::INFO),
+    // With gadwinn/psr-log: replace its block above by these entries
+    // G\Log\Logger::class => static fn () => new G\Log\Logger(
+    //     $_ENV['LOG_LEVEL'] ?? Psr\Log\LogLevel::INFO,
+    //     [new G\Log\Output\LogOutputFile(dirname(__DIR__) . '/var/log/app.log')],
     // ),
-    // Psr\Log\LoggerInterface::class
-    //     => static fn (ContainerInterface $c) => $c->get(G\Debug\Collector\LogCollector::class),
+    // G\Debug\Collector\LogCollector::class
+    //     => static fn (G\Log\Logger $logger) => new G\Debug\Collector\LogCollector($logger),
+    // Psr\Log\LoggerInterface::class => $dev ? G\Debug\Collector\LogCollector::class : G\Log\Logger::class,
     // With gadwinn/orm: replace its block above by this one
-    // G\Orm\Contract\DbManagerInterface::class => static fn (ContainerInterface $c)
-    //     => G\Orm\Core\DbManager::create(new G\Orm\Driver\LoggingConnection(
+    // G\Orm\Contract\DbManagerInterface::class => static fn (ContainerInterface $c) => $dev
+    //     ? G\Orm\Core\DbManager::create(new G\Orm\Driver\LoggingConnection(
     //         (new G\Orm\Driver\Pdo\PdoDriver())->connect(G\Orm\Factory\OrmFactory::normalise($_ENV['DATABASE_URL'])),
     //         $c->get(G\Debug\Collector\QueryCollector::class),
-    //     )),
+    //     ))
+    //     : G\Orm\Factory\OrmFactory::connect($_ENV['DATABASE_URL']),
 ];

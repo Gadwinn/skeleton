@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 use G\Framework\ApplicationFactory;
 
+// PHP errors go to the error log, never to the visitor (paths, code, sometimes secrets)
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 // .env files into $_ENV: composer require gadwinn/dotenv, then uncomment
@@ -12,7 +16,7 @@ require dirname(__DIR__) . '/vendor/autoload.php';
 $app = ApplicationFactory::fromDirectory(dirname(__DIR__));
 
 // Classic mode (PHP-FPM, Apache, built-in server, FrankenPHP without worker): one request.
-if (!function_exists('frankenphp_handle_request')) {
+if (!isset($_SERVER['FRANKENPHP_WORKER'])) {
     $app->run();
     return;
 }
