@@ -26,6 +26,7 @@ my-app/
 │   ├── middlewares.php    # middleware stack, in order of execution
 │   ├── routes.php         # base path, loading of the controller routes
 │   └── reset.php          # services to reset after each request (worker mode)
+├── var/                   # files written by the application, not versioned
 ├── src/Controller/        # your controllers (namespace App\)
 ├── tests/
 ├── .env.example
@@ -45,6 +46,9 @@ declare the base path in `config/routes.php`:
 $router->setBasePath('/my-app/public');
 ```
 
+> **Local use only.** The whole project is then under the web root of the server. The `.htaccess`
+> files of the project deny everything but `public/`, but only Apache with `AllowOverride All` reads
+> them: elsewhere, `/my-app/.env` can be downloaded. In production, the web root is always `public/`.
 ## Adding a route
 
 Routes are declared on the controllers: every class of `src/Controller` is read, nothing
@@ -123,7 +127,7 @@ return [
 
 - in `config/middlewares.php`: the `$dev` line, `DebugBarMiddleware` (first) and
   `CaptureRequestMiddleware` (after the router); both are only added when `APP_ENV=dev`;
-- in `config/services.php`: the `DebugBar` block, and the replacements given there for the
+- in `config/services.php`: the `$dev` line, the `DebugBar` block, and the replacements given there for the
   logger and the orm to get the Logs and SQL panels.
 
 HTML pages then show the bar at the bottom; every response, JSON included, gets a
@@ -134,6 +138,10 @@ HTML pages then show the bar at the bottom; every response, JSON included, gets 
 
 Copy `.env.example` to `.env`, run `composer require gadwinn/dotenv` and uncomment the
 line that loads it in `public/index.php`: the values are then available in `$_ENV`.
+
+`APP_ENV` is `prod` unless you set it to `dev` on your own machine: error details and the debug bar
+are only shown in `dev`. PHP errors are never displayed, they go to the PHP error log (the terminal
+with `composer serve`).
 
 ## Web servers
 
@@ -157,6 +165,10 @@ server {
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         fastcgi_pass unix:/run/php/php-fpm.sock;
     }
+
+    location ~ \.php$ {
+        return 404;   # another PHP file would be sent as text
+    }
 }
 ```
 
@@ -171,11 +183,13 @@ server {
         AllowOverride None
         Require all granted
         FallbackResource /index.php
+        # PHP-FPM: gives the Authorization header to PHP
+        CGIPassAuth On
     </Directory>
 </VirtualHost>
 ```
 
-Without access to the virtual host, the `public/.htaccess` file does the same with `mod_rewrite`.
+Without access to the virtual host, the `public/.htaccess` file does the same with `mod_rewrite`; it needs `AllowOverride All`, the usual setting of shared hosts.
 
 ### FrankenPHP
 
@@ -200,7 +214,7 @@ by `config/reset.php`: uncomment their block there when you enable them.
 ```
 
 Behind a reverse proxy (Traefik, nginx), enable `gadwinn/trusted-proxy-middleware` to get the
-real client IP, scheme and host.
+real client IP and scheme; its README tells when to enable the forwarded host too.
 
 ## Tests
 
